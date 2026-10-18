@@ -1,10 +1,13 @@
 #include <gtest/gtest.h>
 
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <regex>
 #include <sstream>
 #include <streambuf>
-#include <string>
+#include <string_view>
 
 #include "cpp_logger/logger.hpp"
 
@@ -18,12 +21,12 @@ struct LogFilteringCase
 class CTestLogger : public testing::Test
 {
 public:
-    void SetUp()
+    void SetUp() override
     {
         mOriginalBuffer = std::cout.rdbuf(mStream.rdbuf());
     }
 
-    void TearDown()
+    void TearDown() override
     {
         std::cout.rdbuf(mOriginalBuffer);
     }
@@ -90,6 +93,39 @@ TEST_F(CTestLogger, FormatsErrorMessageCorrectly)
     const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[ERROR\] Temperature is very high\n)");
 
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
+}
+
+TEST_F(CTestLogger, CreatesAndFillsLogFile)
+{
+    std::filesystem::path path = LOGGER_TEST_PATH;
+    path /= "test.log";
+    {
+        cpp_logger::Logger logger;
+        logger.setFile(path);
+
+        logger.error("Some error message!");
+    }
+
+    std::ifstream logFile(path);
+    std::string logSample;
+    std::getline(logFile, logSample);
+    logFile.close();
+    std::cout << logSample;
+    std::filesystem::remove(path);
+
+    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[ERROR\] Some error message!)");
+
+    EXPECT_TRUE(std::regex_match(logSample, expectedFormat));
+}
+
+TEST_F(CTestLogger, ThrowsExceptOnCreateFileError)
+{
+    cpp_logger::Logger logger;
+    std::filesystem::path path = LOGGER_TEST_PATH;
+    path /= "non_existant_dir";  // Creating invalid path to trigger setFile() error
+    path /= "test.log";
+
+    EXPECT_THROW(logger.setFile(path), std::runtime_error);
 }
 
 // Paremeterized test class
