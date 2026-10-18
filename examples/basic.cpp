@@ -4,6 +4,13 @@ int main()
 {
     cpp_logger::Logger logger;
 
+    // Logger configuration
+    logger.setLevel(cpp_logger::LogLevel::Debug);
+
+    std::filesystem::path path = LOGGER_EXAMPLE_PATH;
+    path /= "example.log";
+    logger.setFile(path);
+
     logger.debug("Hello from cpp-logger!");
     logger.info("Hello from cpp-logger!");
     logger.warning("Hello from cpp-logger!");
