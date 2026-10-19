@@ -116,12 +116,14 @@ void Logger::setLevel(LogLevel level)
 
 void Logger::setFile(const std::filesystem::path &path)
 {
-    mLogFile.open(path, std::ios::app);  // Open in append mode
+    std::ofstream newFile(path, std::ios::app);  // Open in append mode
 
-    if (!mLogFile.is_open())
+    if (!newFile.is_open())
     {
         throw std::runtime_error("Failed to open file: " + path.string());
     }
+
+    mLogFile = std::move(newFile);  // Move temp ofstream to mLogFile
 }
 
 }  // namespace cpp_logger
