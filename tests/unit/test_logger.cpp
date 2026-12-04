@@ -1,10 +1,13 @@
 #include <gtest/gtest.h>
 
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <regex>
 #include <sstream>
 #include <streambuf>
-#include <string>
+#include <string_view>
 
 #include "cpp_logger/logger.hpp"
 
@@ -18,12 +21,12 @@ struct LogFilteringCase
 class CTestLogger : public testing::Test
 {
 public:
-    void SetUp()
+    void SetUp() override
     {
         mOriginalBuffer = std::cout.rdbuf(mStream.rdbuf());
     }
 
-    void TearDown()
+    void TearDown() override
     {
         std::cout.rdbuf(mOriginalBuffer);
     }
@@ -92,6 +95,73 @@ TEST_F(CTestLogger, FormatsErrorMessageCorrectly)
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
 }
 
+TEST_F(CTestLogger, CreatesAndFillsLogFile)
+{
+    std::filesystem::path path = LOGGER_TEST_PATH;
+    path /= "test.log";
+    {
+        cpp_logger::Logger logger;
+        logger.setFile(path);
+
+        logger.error("Some error message!");
+    }
+
+    std::ifstream logFile(path);
+    std::string logSample;
+    std::getline(logFile, logSample);
+    logFile.close();
+    std::filesystem::remove(path);
+
+    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[ERROR\] Some error message!)");
+
+    EXPECT_TRUE(std::regex_match(logSample, expectedFormat));
+}
+
+TEST_F(CTestLogger, CreatesMulitpleLogFiles)
+{
+    std::filesystem::path basePath = LOGGER_TEST_PATH;
+    std::filesystem::path logPath1 = basePath / "test1.log";
+    std::filesystem::path logPath2 = basePath / "test2.log";
+    {
+        cpp_logger::Logger logger;
+
+        logger.setFile(logPath1);
+        logger.error("First error message");
+
+        logger.setFile(logPath2);
+        logger.error("Second error message");
+    }
+
+    std::ifstream logFile1(logPath1);
+    std::ifstream logFile2(logPath2);
+    std::string logSample;
+
+    const std::regex expectedLogFile1(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[ERROR\] First error message)");
+    const std::regex expectedLogFile2(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[ERROR\] Second error message)");
+
+    std::getline(logFile1, logSample);
+    EXPECT_TRUE(std::regex_match(logSample, expectedLogFile1));
+
+    std::getline(logFile2, logSample);
+    EXPECT_TRUE(std::regex_match(logSample, expectedLogFile2));
+
+    // Close ifstream objects and remove files
+    logFile1.close();
+    std::filesystem::remove(logPath1);
+    logFile2.close();
+    std::filesystem::remove(logPath2);
+}
+
+TEST_F(CTestLogger, ThrowsExceptOnCreateFileError)
+{
+    cpp_logger::Logger logger;
+    std::filesystem::path path = LOGGER_TEST_PATH;
+    path /= "non_existant_dir";  // Creating invalid path to trigger setFile() error
+    path /= "test.log";
+
+    EXPECT_THROW(logger.setFile(path), std::runtime_error);
+}
+
 // Paremeterized test class
 class LoggerFilteringTest : public CTestLogger,
                             public testing::WithParamInterface<LogFilteringCase>
@@ -100,7 +170,7 @@ class LoggerFilteringTest : public CTestLogger,
 
 // Parameterized tests
 
-TEST_P(LoggerFilteringTest, FilterLogLevel)
+TEST_P(LoggerFilteringTest, FilterConsoleLogLevel)
 {
     const LogFilteringCase& testCase = GetParam();
 
@@ -134,6 +204,54 @@ TEST_P(LoggerFilteringTest, FilterLogLevel)
     {
         EXPECT_TRUE(getCapturedStream().empty());
     }
+}
+
+TEST_P(LoggerFilteringTest, FilterFileLogLevel)
+{
+    const LogFilteringCase& testCase = GetParam();
+
+    std::filesystem::path path = LOGGER_TEST_PATH;
+    path /= "test.log";
+    {
+        cpp_logger::Logger logger;
+        logger.setLevel(testCase.minimumLevel);
+        logger.setFile(path);
+
+        switch (testCase.messageLevel)
+        {
+            case cpp_logger::LogLevel::Debug:
+                logger.debug("Test message");
+                break;
+
+            case cpp_logger::LogLevel::Info:
+                logger.info("Test message");
+                break;
+
+            case cpp_logger::LogLevel::Warning:
+                logger.warning("Test message");
+                break;
+
+            case cpp_logger::LogLevel::Error:
+                logger.error("Test message");
+                break;
+        }
+    }
+
+    std::ifstream logFile(path);
+    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[(.+)\] Test message)");
+
+    if (testCase.messageLevel >= testCase.minimumLevel)
+    {
+        std::string logSample;
+        std::getline(logFile, logSample);
+        EXPECT_TRUE(std::regex_match(logSample, expectedFormat));
+    }
+    else
+    {
+        EXPECT_TRUE(logFile.peek() == std::ifstream::traits_type::eof());
+    }
+    logFile.close();
+    std::filesystem::remove(path);
 }
 
 INSTANTIATE_TEST_SUITE_P(

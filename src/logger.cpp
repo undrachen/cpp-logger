@@ -5,6 +5,8 @@
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
+#include <string>
 
 constexpr uint8_t NUMBER_OF_MS_DIGITS = 4U;
 constexpr uint32_t MS_TIME_DIVISOR = 10'000U;
@@ -65,39 +67,63 @@ static std::string_view logLevelToString(LogLevel level)
     return "UNKNOWN";
 }
 
-void Logger::debug(std::string_view message) const
+static std::string formatLogMessage(LogLevel level, std::string_view message)
+{
+    return "[" + getTimestampString() + "] [" +
+           std::string(logLevelToString(level)) + "] " +
+           std::string(message);
+}
+
+void Logger::debug(std::string_view message)
 {
     log(LogLevel::Debug, message);
 }
 
-void Logger::info(std::string_view message) const
+void Logger::info(std::string_view message)
 {
     log(LogLevel::Info, message);
 }
 
-void Logger::warning(std::string_view message) const
+void Logger::warning(std::string_view message)
 {
     log(LogLevel::Warning, message);
 }
 
-void Logger::error(std::string_view message) const
+void Logger::error(std::string_view message)
 {
     log(LogLevel::Error, message);
 }
 
-void Logger::log(LogLevel level, std::string_view message) const
+void Logger::log(LogLevel level, std::string_view message)
 {
     if (level >= mMinLevel)
     {
-        std::cout << "[" << getTimestampString() << "] "
-                  << "[" << logLevelToString(level) << "] "
-                  << message << '\n';
+        const std::string formattedMessage = formatLogMessage(level, message);
+
+        std::cout << formattedMessage << '\n';
+
+        if (mLogFile.is_open())
+        {
+            mLogFile << formattedMessage << '\n';
+        }
     }
 }
 
 void Logger::setLevel(LogLevel level)
 {
     mMinLevel = level;
+}
+
+void Logger::setFile(const std::filesystem::path &path)
+{
+    std::ofstream newFile(path, std::ios::app);  // Open in append mode
+
+    if (!newFile.is_open())
+    {
+        throw std::runtime_error("Failed to open file: " + path.string());
+    }
+
+    mLogFile = std::move(newFile);  // Move temp ofstream to mLogFile
 }
 
 }  // namespace cpp_logger
