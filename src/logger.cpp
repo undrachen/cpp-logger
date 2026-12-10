@@ -8,9 +8,6 @@
 #include <stdexcept>
 #include <string>
 
-constexpr uint8_t NUMBER_OF_MS_DIGITS = 4U;
-constexpr uint32_t MS_TIME_DIVISOR = 10'000U;
-
 namespace
 {
 
@@ -32,7 +29,7 @@ std::string getTimestampString()
     std::ostringstream timestamp;
 
     const auto now = std::chrono::system_clock::now();
-    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()) % MS_TIME_DIVISOR;
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()) % std::chrono::seconds(1);
 
     const std::time_t currentTime = std::chrono::system_clock::to_time_t(now);
     const std::tm localTime = getLocalTime(currentTime);
@@ -40,7 +37,7 @@ std::string getTimestampString()
     timestamp << std::put_time(&localTime, "%Y-%m-%d %H:%M:%S")
               << '.'
               << std::setfill('0')
-              << std::setw(NUMBER_OF_MS_DIGITS)
+              << std::setw(3)
               << ms.count();
 
     return timestamp.str();
