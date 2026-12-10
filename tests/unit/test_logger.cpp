@@ -51,7 +51,7 @@ TEST_F(CTestLogger, FormatsDebugMessageCorrectly)
     logger.debug("Temperature is normal");
 
     const std::string output = getCapturedStream();
-    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[DEBUG\] Temperature is normal\n)");
+    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[DEBUG\] Temperature is normal\n)");
 
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
 }
@@ -64,7 +64,7 @@ TEST_F(CTestLogger, FormatsInfoMessageCorrectly)
     logger.info("Temperature is increasing");
 
     const std::string output = getCapturedStream();
-    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[INFO\] Temperature is increasing\n)");
+    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[INFO\] Temperature is increasing\n)");
 
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
 }
@@ -77,7 +77,7 @@ TEST_F(CTestLogger, FormatsWarningMessageCorrectly)
     logger.warning("Temperature is high");
 
     const std::string output = getCapturedStream();
-    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[WARNING\] Temperature is high\n)");
+    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[WARNING\] Temperature is high\n)");
 
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
 }
@@ -90,7 +90,7 @@ TEST_F(CTestLogger, FormatsErrorMessageCorrectly)
     logger.error("Temperature is very high");
 
     const std::string output = getCapturedStream();
-    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[ERROR\] Temperature is very high\n)");
+    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[ERROR\] Temperature is very high\n)");
 
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
 }
@@ -112,7 +112,7 @@ TEST_F(CTestLogger, CreatesAndFillsLogFile)
     logFile.close();
     std::filesystem::remove(path);
 
-    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[ERROR\] Some error message!)");
+    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[ERROR\] Some error message!)");
 
     EXPECT_TRUE(std::regex_match(logSample, expectedFormat));
 }
@@ -136,8 +136,8 @@ TEST_F(CTestLogger, CreatesMulitpleLogFiles)
     std::ifstream logFile2(logPath2);
     std::string logSample;
 
-    const std::regex expectedLogFile1(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[ERROR\] First error message)");
-    const std::regex expectedLogFile2(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[ERROR\] Second error message)");
+    const std::regex expectedLogFile1(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[ERROR\] First error message)");
+    const std::regex expectedLogFile2(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[ERROR\] Second error message)");
 
     std::getline(logFile1, logSample);
     EXPECT_TRUE(std::regex_match(logSample, expectedLogFile1));
@@ -238,7 +238,7 @@ TEST_P(LoggerFilteringTest, FilterFileLogLevel)
     }
 
     std::ifstream logFile(path);
-    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{4}\] \[(.+)\] Test message)");
+    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[(.+)\] Test message)");
 
     if (testCase.messageLevel >= testCase.minimumLevel)
     {
