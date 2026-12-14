@@ -36,6 +36,12 @@ public:
         return mStream.str();
     }
 
+    void clearCapturedStream()
+    {
+        mStream.str({});
+        mStream.clear();
+    }
+
 private:
     std::ostringstream mStream;
     std::streambuf *mOriginalBuffer;
@@ -77,7 +83,7 @@ TEST_F(CTestLogger, FormatsWarningMessageCorrectly)
     logger.warning("Temperature is high");
 
     const std::string output = getCapturedStream();
-    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[WARNING\] Temperature is high\n)");
+    const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[WARN\] Temperature is high\n)");
 
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
 }
@@ -93,6 +99,37 @@ TEST_F(CTestLogger, FormatsErrorMessageCorrectly)
     const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[ERROR\] Temperature is very high\n)");
 
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
+}
+
+TEST_F(CTestLogger, FormatsColoredMessageCorrectly)
+{
+    cpp_logger::Logger logger;
+    logger.setLevel(cpp_logger::LogLevel::Debug);
+    logger.setColorEnabled(true);
+
+    const std::regex redCode(R"(\x1B\[31m)");
+    const std::regex yellowCode(R"(\x1B\[33m)");
+    const std::regex greenCode(R"(\x1B\[32m)");
+    const std::regex cianCode(R"(\x1B\[36m)");
+
+    logger.error("Some message");
+    std::string output = getCapturedStream();
+    EXPECT_TRUE(std::regex_search(output, redCode));
+
+    clearCapturedStream();
+    logger.warning("Some message");
+    output = getCapturedStream();
+    EXPECT_TRUE(std::regex_search(output, yellowCode));
+
+    clearCapturedStream();
+    logger.info("Some message");
+    output = getCapturedStream();
+    EXPECT_TRUE(std::regex_search(output, greenCode));
+
+    clearCapturedStream();
+    logger.debug("Some message");
+    output = getCapturedStream();
+    EXPECT_TRUE(std::regex_search(output, cianCode));
 }
 
 TEST_F(CTestLogger, CreatesAndFillsLogFile)
