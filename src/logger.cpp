@@ -48,27 +48,40 @@ std::string getTimestampString()
 namespace cpp_logger
 {
 
-static std::string_view logLevelToString(LogLevel level)
+static constexpr std::string_view logLevelToString(LogLevel level)
 {
     switch(level)
     {
-        case LogLevel::Debug:
-            return "DEBUG";
-        case LogLevel::Info:
-            return "INFO";
-        case LogLevel::Warning:
-            return "WARNING";
-        case LogLevel::Error:
-            return "ERROR";
+        case LogLevel::Debug:   return "[DEBUG] ";
+        case LogLevel::Info:    return "[INFO] ";
+        case LogLevel::Warning: return "[WARN] ";
+        case LogLevel::Error:   return "[ERROR] ";
     }
-    return "UNKNOWN";
+    return "[UNKNOWN] ";
 }
 
-static std::string formatLogMessage(LogLevel level, std::string_view message)
+static constexpr std::string_view logLevelToColoredString(LogLevel level)
 {
-    return "[" + getTimestampString() + "] [" +
-           std::string(logLevelToString(level)) + "] " +
-           std::string(message);
+    switch(level)
+    {
+        case LogLevel::Debug:   return "\033[36m[DEBUG]\033[0m ";  // \033[36m - Cian
+        case LogLevel::Info:    return "\033[32m[INFO]\033[0m ";   // \033[32m - Green
+        case LogLevel::Warning: return "\033[33m[WARN]\033[0m ";   // \033[33m - Yellow
+        case LogLevel::Error:   return "\033[31m[ERROR]\033[0m ";  // \033[31m - Red
+    }  // All ending with '\033[0m' to reset color
+    return "[UNKNOWN] ";
+}
+
+std::string_view Logger::formatLogLevel(const LogLevel level, const LogTarget target)
+{
+    if (mColorEnabled && (target == LogTarget::Console))
+    {
+        return logLevelToColoredString(level);
+    }
+    else
+    {
+        return logLevelToString(level);
+    }
 }
 
 void Logger::debug(std::string_view message)
@@ -95,13 +108,13 @@ void Logger::log(LogLevel level, std::string_view message)
 {
     if (level >= mMinLevel)
     {
-        const std::string formattedMessage = formatLogMessage(level, message);
+        const std::string timestamp = "[" + getTimestampString() + "] ";
 
-        std::cout << formattedMessage << '\n';
+        std::cout << timestamp << formatLogLevel(level, LogTarget::Console) << message << '\n';
 
         if (mLogFile.is_open())
         {
-            mLogFile << formattedMessage << '\n';
+            mLogFile << timestamp << formatLogLevel(level, LogTarget::File) << message << '\n';
         }
     }
 }
@@ -121,6 +134,11 @@ void Logger::setFile(const std::filesystem::path &path)
     }
 
     mLogFile = std::move(newFile);  // Move temp ofstream to mLogFile
+}
+
+void Logger::setColorEnabled(const bool enable)
+{
+    mColorEnabled = enable;
 }
 
 }  // namespace cpp_logger

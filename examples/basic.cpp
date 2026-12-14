@@ -6,6 +6,7 @@ int main()
 
     // Logger configuration
     logger.setLevel(cpp_logger::LogLevel::Debug);
+    logger.setColorEnabled(true);
 
     std::filesystem::path path = LOGGER_EXAMPLE_PATH;
     path /= "example.log";
