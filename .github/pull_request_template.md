@@ -6,6 +6,8 @@ _Summarize your changes as a small act of kindness for the poor soul who will ev
 ## Why should we accept this?
 _Explain why we should merge this instead of taking a long walk and forgetting about it._
 
+- [ ] Verified that all bugs are now features and all typos are now varaible names
+
 ## How risky is this PR?
 
 - [ ] Harmless
