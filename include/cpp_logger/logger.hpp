@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <source_location>
 #include <string_view>
 
 namespace cpp_logger
@@ -25,20 +26,22 @@ enum class LogTarget
 class Logger
 {
 public:
-    void setLevel(LogLevel level);
-    void debug(std::string_view message);
-    void info(std::string_view message);
-    void warning(std::string_view message);
-    void error(std::string_view message);
+    void setLevel(const LogLevel level);
+    void debug(std::string_view message, const std::source_location& location = std::source_location::current());
+    void info(std::string_view message, const std::source_location& location = std::source_location::current());
+    void warning(std::string_view message, const std::source_location& location = std::source_location::current());
+    void error(std::string_view message, const std::source_location& location = std::source_location::current());
     std::string_view formatLogLevel(const LogLevel level, const LogTarget target);
     void setFile(const std::filesystem::path &path);
     void setColorEnabled(const bool enable);
+    void setFileLocationEnabled(const bool enable);
 
 private:
-    void log(LogLevel level, std::string_view message);
+    void log(const LogLevel level, const std::string_view message, const std::source_location& location);
 
     LogLevel      mMinLevel{LogLevel::Debug};
     bool          mColorEnabled{false};
+    bool          mFileLocationEnabled{false};
     std::ofstream mLogFile;
 };
 

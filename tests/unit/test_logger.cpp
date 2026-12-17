@@ -1,10 +1,10 @@
 #include <gtest/gtest.h>
 
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <regex>
+#include <source_location>
 #include <sstream>
 #include <streambuf>
 #include <string_view>
@@ -130,6 +130,47 @@ TEST_F(CTestLogger, FormatsColoredMessageCorrectly)
     logger.debug("Some message");
     output = getCapturedStream();
     EXPECT_TRUE(std::regex_search(output, cianCode));
+}
+
+TEST_F(CTestLogger, LogFileLocation)
+{
+    cpp_logger::Logger logger;
+    logger.setLevel(cpp_logger::LogLevel::Debug);
+    logger.setFileLocationEnabled(true);
+
+    const std::string fileName{std::string(std::source_location::current().file_name())};
+    int line;
+
+    line = std::source_location::current().line() + 1;
+    logger.error("Some message");
+    std::string output = getCapturedStream();
+    std::string expected = "[" + fileName + ":" + std::to_string(line) + "]";
+
+    EXPECT_TRUE(output.find(expected) != std::string::npos);
+
+    clearCapturedStream();
+    line = std::source_location::current().line() + 1;
+    logger.warning("Some message");
+    output = getCapturedStream();
+    expected = "[" + fileName + ":" + std::to_string(line) + "]";
+
+    EXPECT_TRUE(output.find(expected) != std::string::npos);
+
+    clearCapturedStream();
+    line = std::source_location::current().line() + 1;
+    logger.info("Some message");
+    output = getCapturedStream();
+    expected = "[" + fileName + ":" + std::to_string(line) + "]";
+
+    EXPECT_TRUE(output.find(expected) != std::string::npos);
+
+    clearCapturedStream();
+    line = std::source_location::current().line() + 1;
+    logger.debug("Some message");
+    output = getCapturedStream();
+    expected = "[" + fileName + ":" + std::to_string(line) + "]";
+
+    EXPECT_TRUE(output.find(expected) != std::string::npos);
 }
 
 TEST_F(CTestLogger, CreatesAndFillsLogFile)
