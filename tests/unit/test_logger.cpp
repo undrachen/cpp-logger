@@ -4,6 +4,7 @@
 #include <fstream>
 #include <iostream>
 #include <regex>
+#include <source_location>
 #include <sstream>
 #include <streambuf>
 #include <string_view>
@@ -137,45 +138,39 @@ TEST_F(CTestLogger, LogFileLocation)
     logger.setLevel(cpp_logger::LogLevel::Debug);
     logger.setFileLocationEnabled(true);
 
-    bool fileNameExists{false};
-    bool lineNumberExists{false};
-    const std::string fileName(std::string(__FILE_NAME__));
+    const std::string fileName{std::string(std::source_location::current().file_name())};
     int line;
 
-    line = __LINE__ + 1;
+    line = std::source_location::current().line() + 1;
     logger.error("Some message");
     std::string output = getCapturedStream();
-    fileNameExists = output.find(fileName) != std::string::npos;
-    lineNumberExists = output.find(std::to_string(line)) != std::string::npos;
+    std::string expected = "[" + fileName + ":" + std::to_string(line) + "]";
 
-    EXPECT_TRUE(fileNameExists && lineNumberExists);
+    EXPECT_TRUE(output.find(expected) != std::string::npos);
 
     clearCapturedStream();
-    line = __LINE__ + 1;
+    line = std::source_location::current().line() + 1;
     logger.warning("Some message");
     output = getCapturedStream();
-    fileNameExists = output.find(fileName) != std::string::npos;
-    lineNumberExists = output.find(std::to_string(line)) != std::string::npos;
+    expected = "[" + fileName + ":" + std::to_string(line) + "]";
 
-    EXPECT_TRUE(fileNameExists && lineNumberExists);
+    EXPECT_TRUE(output.find(expected) != std::string::npos);
 
     clearCapturedStream();
-    line = __LINE__ + 1;
+    line = std::source_location::current().line() + 1;
     logger.info("Some message");
     output = getCapturedStream();
-    fileNameExists = output.find(fileName) != std::string::npos;
-    lineNumberExists = output.find(std::to_string(line)) != std::string::npos;
+    expected = "[" + fileName + ":" + std::to_string(line) + "]";
 
-    EXPECT_TRUE(fileNameExists && lineNumberExists);
+    EXPECT_TRUE(output.find(expected) != std::string::npos);
 
     clearCapturedStream();
-    line = __LINE__ + 1;
+    line = std::source_location::current().line() + 1;
     logger.debug("Some message");
     output = getCapturedStream();
-    fileNameExists = output.find(fileName) != std::string::npos;
-    lineNumberExists = output.find(std::to_string(line)) != std::string::npos;
+    expected = "[" + fileName + ":" + std::to_string(line) + "]";
 
-    EXPECT_TRUE(fileNameExists && lineNumberExists);
+    EXPECT_TRUE(output.find(expected) != std::string::npos);
 }
 
 TEST_F(CTestLogger, CreatesAndFillsLogFile)
