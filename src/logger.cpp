@@ -84,42 +84,47 @@ std::string_view Logger::formatLogLevel(const LogLevel level, const LogTarget ta
     }
 }
 
-void Logger::debug(std::string_view message)
+void Logger::debug(std::string_view message, const std::source_location& location)
 {
-    log(LogLevel::Debug, message);
+    log(LogLevel::Debug, message, location);
 }
 
-void Logger::info(std::string_view message)
+void Logger::info(std::string_view message, const std::source_location& location)
 {
-    log(LogLevel::Info, message);
+    log(LogLevel::Info, message, location);
 }
 
-void Logger::warning(std::string_view message)
+void Logger::warning(std::string_view message, const std::source_location& location)
 {
-    log(LogLevel::Warning, message);
+    log(LogLevel::Warning, message, location);
 }
 
-void Logger::error(std::string_view message)
+void Logger::error(std::string_view message, const std::source_location& location)
 {
-    log(LogLevel::Error, message);
+    log(LogLevel::Error, message, location);
 }
 
-void Logger::log(LogLevel level, std::string_view message)
+void Logger::log(const LogLevel level, const std::string_view message, const std::source_location& location)
 {
     if (level >= mMinLevel)
     {
         const std::string timestamp = "[" + getTimestampString() + "] ";
+        std::string sourceLocation = "";
+        if (mFileLocationEnabled)
+        {
+            sourceLocation = "[" + std::string(location.file_name()) + ":" + std::to_string(location.line()) + "] ";
+        }
 
-        std::cout << timestamp << formatLogLevel(level, LogTarget::Console) << message << '\n';
+        std::cout << timestamp << formatLogLevel(level, LogTarget::Console) << sourceLocation << message << '\n';
 
         if (mLogFile.is_open())
         {
-            mLogFile << timestamp << formatLogLevel(level, LogTarget::File) << message << '\n';
+            mLogFile << timestamp << formatLogLevel(level, LogTarget::File) << sourceLocation << message << '\n';
         }
     }
 }
 
-void Logger::setLevel(LogLevel level)
+void Logger::setLevel(const LogLevel level)
 {
     mMinLevel = level;
 }
@@ -139,6 +144,11 @@ void Logger::setFile(const std::filesystem::path &path)
 void Logger::setColorEnabled(const bool enable)
 {
     mColorEnabled = enable;
+}
+
+void Logger::setFileLocationEnabled(const bool enable)
+{
+    mFileLocationEnabled = true;
 }
 
 }  // namespace cpp_logger

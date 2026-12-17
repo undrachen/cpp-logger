@@ -1,6 +1,5 @@
 #include <gtest/gtest.h>
 
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -130,6 +129,53 @@ TEST_F(CTestLogger, FormatsColoredMessageCorrectly)
     logger.debug("Some message");
     output = getCapturedStream();
     EXPECT_TRUE(std::regex_search(output, cianCode));
+}
+
+TEST_F(CTestLogger, LogFileLocation)
+{
+    cpp_logger::Logger logger;
+    logger.setLevel(cpp_logger::LogLevel::Debug);
+    logger.setFileLocationEnabled(true);
+
+    bool fileNameExists{false};
+    bool lineNumberExists{false};
+    const std::string fileName(std::string(__FILE_NAME__));
+    int line;
+
+    line = __LINE__ + 1;
+    logger.error("Some message");
+    std::string output = getCapturedStream();
+    fileNameExists = output.find(fileName) != std::string::npos;
+    lineNumberExists = output.find(std::to_string(line)) != std::string::npos;
+
+    EXPECT_TRUE(fileNameExists && lineNumberExists);
+
+    clearCapturedStream();
+    line = __LINE__ + 1;
+    logger.warning("Some message");
+    output = getCapturedStream();
+    fileNameExists = output.find(fileName) != std::string::npos;
+    lineNumberExists = output.find(std::to_string(line)) != std::string::npos;
+
+    EXPECT_TRUE(fileNameExists && lineNumberExists);
+
+    clearCapturedStream();
+    line = __LINE__ + 1;
+    logger.info("Some message");
+    output = getCapturedStream();
+    fileNameExists = output.find(fileName) != std::string::npos;
+    lineNumberExists = output.find(std::to_string(line)) != std::string::npos;
+
+    EXPECT_TRUE(fileNameExists && lineNumberExists);
+
+    clearCapturedStream();
+    line = __LINE__ + 1;
+    logger.debug("Some message");
+    output = getCapturedStream();
+    fileNameExists = output.find(fileName) != std::string::npos;
+    lineNumberExists = output.find(std::to_string(line)) != std::string::npos;
+
+    EXPECT_TRUE(fileNameExists && lineNumberExists);
 }
 
 TEST_F(CTestLogger, CreatesAndFillsLogFile)
