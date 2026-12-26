@@ -180,6 +180,7 @@ TEST_F(CTestLogger, CreatesAndFillsLogFile)
     {
         cpp_logger::Logger logger;
         logger.setFile(path);
+        logger.setFileRotation(1024 * 1024, 0);
 
         logger.error("Some error message!");
     }
@@ -204,6 +205,7 @@ TEST_F(CTestLogger, CreatesMulitpleLogFiles)
         cpp_logger::Logger logger;
 
         logger.setFile(logPath1);
+        logger.setFileRotation(1024 * 1024, 0);
         logger.error("First error message");
 
         logger.setFile(logPath2);
@@ -294,6 +296,7 @@ TEST_P(LoggerFilteringTest, FilterFileLogLevel)
         cpp_logger::Logger logger;
         logger.setLevel(testCase.minimumLevel);
         logger.setFile(path);
+        logger.setFileRotation(1024 * 1024, 0);
 
         switch (testCase.messageLevel)
         {

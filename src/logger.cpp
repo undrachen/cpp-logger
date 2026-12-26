@@ -115,11 +115,18 @@ void Logger::log(const LogLevel level, const std::string_view message, const std
             sourceLocation = "[" + std::string(location.file_name()) + ":" + std::to_string(location.line()) + "] ";
         }
 
+        // Log to console
         std::cout << timestamp << formatLogLevel(level, LogTarget::Console) << sourceLocation << message << '\n';
 
-        if (mLogFile.is_open())
+        // Log to file
+        if (mLogFile.is_open() && mMaxFileSize > 0)
         {
-            mLogFile << timestamp << formatLogLevel(level, LogTarget::File) << sourceLocation << message << '\n';
+            std::string nextMessage = timestamp + std::string(formatLogLevel(level, LogTarget::File)) + sourceLocation + std::string(message) + '\n';
+            if (nextMessage.size() + 1 > mMaxFileSize)
+            {
+                rotateFile();
+            }
+            mLogFile << nextMessage;
         }
     }
 }
@@ -139,6 +146,7 @@ void Logger::setFile(const std::filesystem::path &path)
     }
 
     mLogFile = std::move(newFile);  // Move temp ofstream to mLogFile
+    mLogFilePath = path;
 }
 
 void Logger::setColorEnabled(const bool enable)
@@ -148,7 +156,60 @@ void Logger::setColorEnabled(const bool enable)
 
 void Logger::setFileLocationEnabled(const bool enable)
 {
-    mFileLocationEnabled = true;
+    mFileLocationEnabled = enable;
+}
+
+void Logger::setFileRotation(const uintmax_t maxFileSize, const size_t maxBackupFiles)
+{
+    mMaxFileSize    = maxFileSize;
+    mMaxBackupFiles = maxBackupFiles;
+}
+
+void Logger::rotateFile()
+{
+    static size_t oldestBuFile{0U};
+    std::error_code error;
+
+    // Close current file
+    if (!mLogFile.is_open())
+    {
+        throw std::runtime_error("Log file is not open");
+    }
+    mLogFile.close();
+
+    std::filesystem::path buFileNameBase = mLogFilePath.string() + ".";
+
+    if (mMaxBackupFiles > 0)
+    {
+        // Remove oldest backup file
+        if (oldestBuFile > 0U)
+        {
+            std::filesystem::remove(buFileNameBase.string() + std::to_string(oldestBuFile), error);
+        }
+
+        // Shift existing backup files
+        for (size_t i = mMaxBackupFiles; i > 1U; i--)
+        {
+            const auto source = buFileNameBase.string() + std::to_string(i - 1U);
+            const auto destination = buFileNameBase.string() + std::to_string(i);
+
+            if (std::filesystem::exists(source))
+            {
+                std::filesystem::rename(source, destination);
+            }
+        }
+
+        // Move current file to backup
+        std::filesystem::rename(mLogFilePath, buFileNameBase.string() + "1");
+    }
+
+    // Open a new active log file.
+    mLogFile.open(mLogFilePath, std::ios::out | std::ios::app);
+
+    if (!mLogFile.is_open())
+    {
+        throw std::runtime_error("Failed to reopen log file after rotation");
+    }
 }
 
 }  // namespace cpp_logger

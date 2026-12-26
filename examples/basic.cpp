@@ -12,6 +12,7 @@ int main()
     std::filesystem::path path = LOGGER_EXAMPLE_PATH;
     path /= "example.log";
     logger.setFile(path);
+    logger.setFileRotation(1024 * 1024, 3);
 
     logger.debug("Hello from cpp-logger!");
     logger.info("Hello from cpp-logger!");
