@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <source_location>
 #include <string_view>
 
@@ -41,12 +42,13 @@ private:
     void log(const LogLevel level, const std::string_view message, const std::source_location& location);
     void rotateFile();
 
-    LogLevel  mMinLevel{LogLevel::Debug};
-    bool      mColorEnabled{false};
-    bool      mFileLocationEnabled{false};
-    uintmax_t mMaxFileSize{0U};
-    size_t    mMaxBackupFiles{0U};
-    uintmax_t mCurrentFileSize{0U};
+    LogLevel   mMinLevel{LogLevel::Debug};
+    bool       mColorEnabled{false};
+    bool       mFileLocationEnabled{false};
+    uintmax_t  mMaxFileSize{0U};
+    size_t     mMaxBackupFiles{0U};
+    uintmax_t  mCurrentFileSize{0U};
+    std::mutex mMutex;
 
     std::ofstream         mLogFile;
     std::filesystem::path mLogFilePath;
