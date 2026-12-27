@@ -106,6 +106,8 @@ void Logger::error(std::string_view message, const std::source_location& locatio
 
 void Logger::log(const LogLevel level, const std::string_view message, const std::source_location& location)
 {
+    std::lock_guard<std::mutex> lock(mMutex);
+
     if (level >= mMinLevel)
     {
         const std::string timestamp = "[" + getTimestampString() + "] ";
@@ -135,11 +137,13 @@ void Logger::log(const LogLevel level, const std::string_view message, const std
 
 void Logger::setLevel(const LogLevel level)
 {
+    std::lock_guard<std::mutex> lock(mMutex);
     mMinLevel = level;
 }
 
 void Logger::setFile(const std::filesystem::path &path)
 {
+    std::lock_guard<std::mutex> lock(mMutex);
     std::ofstream newFile(path, std::ios::app);  // Open in append mode
 
     if (!newFile.is_open())
@@ -154,16 +158,19 @@ void Logger::setFile(const std::filesystem::path &path)
 
 void Logger::setColorEnabled(const bool enable)
 {
+    std::lock_guard<std::mutex> lock(mMutex);
     mColorEnabled = enable;
 }
 
 void Logger::setFileLocationEnabled(const bool enable)
 {
+    std::lock_guard<std::mutex> lock(mMutex);
     mFileLocationEnabled = enable;
 }
 
 void Logger::setFileRotation(const uintmax_t maxFileSize, const size_t maxBackupFiles)
 {
+    std::lock_guard<std::mutex> lock(mMutex);
     mMaxFileSize    = maxFileSize;
     mMaxBackupFiles = maxBackupFiles;
 }
