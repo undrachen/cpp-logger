@@ -35,14 +35,21 @@ public:
     void setFile(const std::filesystem::path &path);
     void setColorEnabled(const bool enable);
     void setFileLocationEnabled(const bool enable);
+    void setFileRotation(const uintmax_t maxFileSize, const size_t maxBackupFiles);
 
 private:
     void log(const LogLevel level, const std::string_view message, const std::source_location& location);
+    void rotateFile();
 
-    LogLevel      mMinLevel{LogLevel::Debug};
-    bool          mColorEnabled{false};
-    bool          mFileLocationEnabled{false};
-    std::ofstream mLogFile;
+    LogLevel  mMinLevel{LogLevel::Debug};
+    bool      mColorEnabled{false};
+    bool      mFileLocationEnabled{false};
+    uintmax_t mMaxFileSize{0U};
+    size_t    mMaxBackupFiles{0U};
+    uintmax_t mCurrentFileSize{0U};
+
+    std::ofstream         mLogFile;
+    std::filesystem::path mLogFilePath;
 };
 
 }  // namespace cpp_logger

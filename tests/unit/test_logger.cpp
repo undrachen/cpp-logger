@@ -180,6 +180,7 @@ TEST_F(CTestLogger, CreatesAndFillsLogFile)
     {
         cpp_logger::Logger logger;
         logger.setFile(path);
+        logger.setFileRotation(1024 * 1024, 0);
 
         logger.error("Some error message!");
     }
@@ -204,6 +205,7 @@ TEST_F(CTestLogger, CreatesMulitpleLogFiles)
         cpp_logger::Logger logger;
 
         logger.setFile(logPath1);
+        logger.setFileRotation(1024 * 1024, 0);
         logger.error("First error message");
 
         logger.setFile(logPath2);
@@ -238,6 +240,102 @@ TEST_F(CTestLogger, ThrowsExceptOnCreateFileError)
     path /= "test.log";
 
     EXPECT_THROW(logger.setFile(path), std::runtime_error);
+}
+
+TEST_F(CTestLogger, FileRotatesOnSizeLimit)
+{
+    std::filesystem::path path = LOGGER_TEST_PATH;
+    path /= "test.log";
+
+    {
+        cpp_logger::Logger logger;
+        constexpr std::uintmax_t maxFileSize = 100;
+        constexpr std::size_t maxBackupFiles = 3;
+        logger.setFile(path);
+        logger.setFileRotation(maxFileSize, maxBackupFiles);
+
+        logger.info("First test message");
+        logger.info("Second test message");
+    }
+
+    // Assert backup file exists
+    std::filesystem::path buPath = path.string() + ".1";
+    ASSERT_TRUE(std::filesystem::exists(buPath));
+
+    // Verify file content
+    std::ifstream buFile(buPath);
+    std::string logSample;
+    std::getline(buFile, logSample);
+    EXPECT_TRUE(logSample.find("First test message") != std::string::npos);
+
+    // Verify content in active file
+    std::ifstream currentFile(path);
+    std::getline(currentFile, logSample);
+    EXPECT_TRUE(logSample.find("Second test message") != std::string::npos);
+
+    // File cleanup
+    buFile.close();
+    currentFile.close();
+    std::filesystem::remove(buPath);
+    std::filesystem::remove(path);
+}
+
+TEST_F(CTestLogger, FileRotatesAndRemovesOldest)
+{
+    std::filesystem::path path = LOGGER_TEST_PATH;
+    path /= "test.log";
+
+    {
+        cpp_logger::Logger logger;
+        constexpr std::uintmax_t maxFileSize = 100;
+        constexpr std::size_t maxBackupFiles = 3;
+        logger.setFile(path);
+        logger.setFileRotation(maxFileSize, maxBackupFiles);
+
+        logger.info("First test message");
+        logger.info("Second test message");
+        logger.info("Third test message");
+        logger.info("Fourth test message");
+        logger.info("Fifth test message");
+    }
+
+    // Verify max backup files limit
+    ASSERT_FALSE(std::filesystem::exists(path.string() + ".4"));
+
+    // Verify backup files content
+    std::filesystem::path buPath3 = path.string() + ".3";
+    ASSERT_TRUE(std::filesystem::exists(buPath3));
+    std::ifstream buFile3(buPath3);
+    std::string logSample;
+    std::getline(buFile3, logSample);
+    EXPECT_TRUE(logSample.find("Second test message") != std::string::npos);
+
+    std::filesystem::path buPath2 = path.string() + ".2";
+    ASSERT_TRUE(std::filesystem::exists(buPath2));
+    std::ifstream buFile2(buPath2);
+    std::getline(buFile2, logSample);
+    EXPECT_TRUE(logSample.find("Third test message") != std::string::npos);
+
+    std::filesystem::path buPath1 = path.string() + ".1";
+    ASSERT_TRUE(std::filesystem::exists(buPath1));
+    std::ifstream buFile1(buPath1);
+    std::getline(buFile1, logSample);
+    EXPECT_TRUE(logSample.find("Fourth test message") != std::string::npos);
+
+    // Verify active file content
+    std::ifstream currentFile(path);
+    std::getline(currentFile, logSample);
+    EXPECT_TRUE(logSample.find("Fifth test message") != std::string::npos);
+
+    // File cleanup
+    buFile1.close();
+    buFile2.close();
+    buFile3.close();
+    currentFile.close();
+    std::filesystem::remove(buPath1);
+    std::filesystem::remove(buPath2);
+    std::filesystem::remove(buPath3);
+    std::filesystem::remove(path);
 }
 
 // Paremeterized test class
@@ -294,6 +392,7 @@ TEST_P(LoggerFilteringTest, FilterFileLogLevel)
         cpp_logger::Logger logger;
         logger.setLevel(testCase.minimumLevel);
         logger.setFile(path);
+        logger.setFileRotation(1024 * 1024, 0);
 
         switch (testCase.messageLevel)
         {
