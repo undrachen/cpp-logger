@@ -8,6 +8,8 @@
 #include <sstream>
 #include <streambuf>
 #include <string_view>
+#include <thread>
+#include <vector>
 
 #include "cpp_logger/logger.hpp"
 
@@ -40,6 +42,11 @@ public:
     {
         mStream.str({});
         mStream.clear();
+    }
+
+    void resetCout()
+    {
+        std::cout.rdbuf(mOriginalBuffer);
     }
 
 private:
@@ -336,6 +343,119 @@ TEST_F(CTestLogger, FileRotatesAndRemovesOldest)
     std::filesystem::remove(buPath2);
     std::filesystem::remove(buPath3);
     std::filesystem::remove(path);
+}
+
+TEST_F(CTestLogger, LogFromMultipleThreads)
+{
+    constexpr int threadCount = 4;
+    constexpr int messagesPerThread = 100;
+    std::filesystem::path path = LOGGER_TEST_PATH;
+    path /= "test.log";
+
+    // Invoke Logger from multiple threads
+    {
+        cpp_logger::Logger logger;
+        logger.setFile(path);
+        logger.setFileRotation(1024*1024, 0);
+
+        std::vector<std::thread> threads;
+
+        for (int i = 0; i < threadCount; ++i)
+        {
+            threads.emplace_back([&logger, i]()
+            {
+                for (int j = 0; j < messagesPerThread; ++j)
+                {
+                    logger.info(
+                        "Thread " + std::to_string(i) +
+                        " message " + std::to_string(j)
+                    );
+                }
+            });
+        }
+
+        for (auto& thread : threads)
+        {
+            thread.join();
+        }
+    }
+
+    // Verify number of lines
+    std::ifstream output(path);
+    std::string line;
+    uint16_t lineCount = 0U;
+
+    while (std::getline(output, line))
+    {
+        lineCount++;
+    }
+    EXPECT_TRUE(lineCount == (threadCount * messagesPerThread));
+
+    // File cleanup
+    output.close();
+    std::filesystem::remove(path);
+}
+
+TEST_F(CTestLogger, RotateFileFromMultipleThreads)
+{
+    constexpr int threadCount = 4;
+    constexpr int messagesPerThread = 100;
+    std::filesystem::path path = LOGGER_TEST_PATH;
+    path /= "test.log";
+
+    // Invoke Logger from multiple threads
+    {
+        cpp_logger::Logger logger;
+        logger.setFile(path);
+        logger.setFileRotation(1024*8, 2);
+
+        std::vector<std::thread> threads;
+
+        for (int i = 0; i < threadCount; ++i)
+        {
+            threads.emplace_back([&logger, i]()
+            {
+                for (int j = 0; j < messagesPerThread; ++j)
+                {
+                    logger.info(
+                        "Thread " + std::to_string(i) +
+                        " message " + std::to_string(j)
+                    );
+                }
+            });
+        }
+
+        for (auto& thread : threads)
+        {
+            thread.join();
+        }
+    }
+
+    // Verify number of lines accross all files
+    std::vector<std::ifstream> files{};
+    files.emplace_back(path);
+    files.emplace_back(std::ifstream(path.string()+".1"));
+    files.emplace_back(std::ifstream(path.string()+".2"));
+    std::string line;
+    uint16_t lineCount = 0U;
+
+    for (auto& file : files)
+    {
+        while (std::getline(file, line))
+        {
+            lineCount++;
+        }
+    }
+    EXPECT_TRUE(lineCount == (threadCount * messagesPerThread));
+
+    // File cleanup
+    for (auto& file : files)
+    {
+        file.close();
+    }
+    std::filesystem::remove(path);
+    std::filesystem::remove(path.string()+".1");
+    std::filesystem::remove(path.string()+".2");
 }
 
 // Paremeterized test class
