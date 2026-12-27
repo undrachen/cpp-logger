@@ -16,6 +16,6 @@ Makefile
 *.dll
 *.so
 *.a
-*.log
+*.log*
 
 .DS_Store

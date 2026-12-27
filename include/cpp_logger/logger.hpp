@@ -46,6 +46,7 @@ private:
     bool      mFileLocationEnabled{false};
     uintmax_t mMaxFileSize{0U};
     size_t    mMaxBackupFiles{0U};
+    uintmax_t mCurrentFileSize{0U};
 
     std::ofstream         mLogFile;
     std::filesystem::path mLogFilePath;

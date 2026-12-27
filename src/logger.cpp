@@ -122,11 +122,13 @@ void Logger::log(const LogLevel level, const std::string_view message, const std
         if (mLogFile.is_open() && mMaxFileSize > 0)
         {
             std::string nextMessage = timestamp + std::string(formatLogLevel(level, LogTarget::File)) + sourceLocation + std::string(message) + '\n';
-            if (nextMessage.size() + 1 > mMaxFileSize)
+            const auto nextMessageSize = nextMessage.size();
+            if ((mCurrentFileSize + nextMessageSize) > mMaxFileSize)
             {
                 rotateFile();
             }
             mLogFile << nextMessage;
+            mCurrentFileSize += nextMessageSize;
         }
     }
 }
@@ -147,6 +149,7 @@ void Logger::setFile(const std::filesystem::path &path)
 
     mLogFile = std::move(newFile);  // Move temp ofstream to mLogFile
     mLogFilePath = path;
+    mCurrentFileSize = std::filesystem::file_size(path);
 }
 
 void Logger::setColorEnabled(const bool enable)
@@ -167,7 +170,6 @@ void Logger::setFileRotation(const uintmax_t maxFileSize, const size_t maxBackup
 
 void Logger::rotateFile()
 {
-    static size_t oldestBuFile{0U};
     std::error_code error;
 
     // Close current file
@@ -182,9 +184,10 @@ void Logger::rotateFile()
     if (mMaxBackupFiles > 0)
     {
         // Remove oldest backup file
-        if (oldestBuFile > 0U)
+        const std::filesystem::path oldestFile = buFileNameBase.string() + std::to_string(mMaxBackupFiles);
+        if (std::filesystem::exists(oldestFile))
         {
-            std::filesystem::remove(buFileNameBase.string() + std::to_string(oldestBuFile), error);
+            std::filesystem::remove(oldestFile, error);
         }
 
         // Shift existing backup files
@@ -205,11 +208,11 @@ void Logger::rotateFile()
 
     // Open a new active log file.
     mLogFile.open(mLogFilePath, std::ios::out | std::ios::app);
-
     if (!mLogFile.is_open())
     {
         throw std::runtime_error("Failed to reopen log file after rotation");
     }
+    mCurrentFileSize = std::filesystem::file_size(mLogFilePath);
 }
 
 }  // namespace cpp_logger
