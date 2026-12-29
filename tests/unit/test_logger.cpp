@@ -12,6 +12,9 @@
 #include <vector>
 
 #include "cpp_logger/logger.hpp"
+#include "cpp_logger/logger_literals.hpp"
+
+namespace lfs = cpp_logger::file_size;
 
 struct LogFilteringCase
 {
@@ -19,8 +22,8 @@ struct LogFilteringCase
     cpp_logger::LogLevel messageLevel;
 };
 
-// Fixture test class
-class CTestLogger : public testing::Test
+// Fixture test classes
+class CTestLoggerConsole : public testing::Test
 {
 public:
     void SetUp() override
@@ -44,10 +47,38 @@ public:
         mStream.clear();
     }
 
-    void resetCout()
+private:
+    std::ostringstream mStream;
+    std::streambuf *mOriginalBuffer;
+};
+
+class CTestLoggerFile : public testing::Test
+{
+public:
+    void SetUp() override
     {
+        // Create temp directory for output files
+        mLogFilesDir /= "temp";
+        std::filesystem::create_directory(mLogFilesDir);
+        mLogFilePath = mLogFilesDir;
+        mLogFilePath /= "test.log";
+
+        // Hold cout buffer to prevent overhead console with testing logs
+        mOriginalBuffer = std::cout.rdbuf(mStream.rdbuf());
+    }
+
+    void TearDown() override
+    {
+        // Remove temp directory
+        // Responsibility of closing stream objects relays on each test
+        std::filesystem::remove_all(mLogFilesDir);
+
+        // Restore default cout buffer
         std::cout.rdbuf(mOriginalBuffer);
     }
+
+    std::filesystem::path mLogFilePath;
+    std::filesystem::path mLogFilesDir = LOGGER_TEST_PATH;
 
 private:
     std::ostringstream mStream;
@@ -56,7 +87,7 @@ private:
 
 // Fixture tests
 
-TEST_F(CTestLogger, FormatsDebugMessageCorrectly)
+TEST_F(CTestLoggerConsole, FormatsDebugMessageCorrectly)
 {
     cpp_logger::Logger logger;
     logger.setLevel(cpp_logger::LogLevel::Debug);
@@ -69,7 +100,7 @@ TEST_F(CTestLogger, FormatsDebugMessageCorrectly)
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
 }
 
-TEST_F(CTestLogger, FormatsInfoMessageCorrectly)
+TEST_F(CTestLoggerConsole, FormatsInfoMessageCorrectly)
 {
     cpp_logger::Logger logger;
     logger.setLevel(cpp_logger::LogLevel::Debug);
@@ -82,7 +113,7 @@ TEST_F(CTestLogger, FormatsInfoMessageCorrectly)
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
 }
 
-TEST_F(CTestLogger, FormatsWarningMessageCorrectly)
+TEST_F(CTestLoggerConsole, FormatsWarningMessageCorrectly)
 {
     cpp_logger::Logger logger;
     logger.setLevel(cpp_logger::LogLevel::Debug);
@@ -95,7 +126,7 @@ TEST_F(CTestLogger, FormatsWarningMessageCorrectly)
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
 }
 
-TEST_F(CTestLogger, FormatsErrorMessageCorrectly)
+TEST_F(CTestLoggerConsole, FormatsErrorMessageCorrectly)
 {
     cpp_logger::Logger logger;
     logger.setLevel(cpp_logger::LogLevel::Debug);
@@ -108,7 +139,7 @@ TEST_F(CTestLogger, FormatsErrorMessageCorrectly)
     EXPECT_TRUE(std::regex_match(output, expectedFormat));
 }
 
-TEST_F(CTestLogger, FormatsColoredMessageCorrectly)
+TEST_F(CTestLoggerConsole, FormatsColoredMessageCorrectly)
 {
     cpp_logger::Logger logger;
     logger.setLevel(cpp_logger::LogLevel::Debug);
@@ -139,7 +170,7 @@ TEST_F(CTestLogger, FormatsColoredMessageCorrectly)
     EXPECT_TRUE(std::regex_search(output, cianCode));
 }
 
-TEST_F(CTestLogger, LogFileLocation)
+TEST_F(CTestLoggerConsole, LogFileLocation)
 {
     cpp_logger::Logger logger;
     logger.setLevel(cpp_logger::LogLevel::Debug);
@@ -180,42 +211,38 @@ TEST_F(CTestLogger, LogFileLocation)
     EXPECT_TRUE(output.find(expected) != std::string::npos);
 }
 
-TEST_F(CTestLogger, CreatesAndFillsLogFile)
+TEST_F(CTestLoggerFile, CreatesAndFillsLogFile)
 {
-    std::filesystem::path path = LOGGER_TEST_PATH;
-    path /= "test.log";
+    // Create a context scoped instance of Logger
     {
         cpp_logger::Logger logger;
-        logger.setFile(path);
-        logger.setFileRotation(1024 * 1024, 0);
+        logger.setFile(mLogFilePath, 1 * lfs::MiB, 0);
 
         logger.error("Some error message!");
     }
 
-    std::ifstream logFile(path);
+    std::ifstream logFile(mLogFilePath);
     std::string logSample;
     std::getline(logFile, logSample);
     logFile.close();
-    std::filesystem::remove(path);
 
     const std::regex expectedFormat(R"(\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[ERROR\] Some error message!)");
 
     EXPECT_TRUE(std::regex_match(logSample, expectedFormat));
 }
 
-TEST_F(CTestLogger, CreatesMulitpleLogFiles)
+TEST_F(CTestLoggerFile, CreatesMulitpleLogFiles)
 {
-    std::filesystem::path basePath = LOGGER_TEST_PATH;
+    std::filesystem::path basePath = mLogFilesDir;
     std::filesystem::path logPath1 = basePath / "test1.log";
     std::filesystem::path logPath2 = basePath / "test2.log";
     {
         cpp_logger::Logger logger;
 
-        logger.setFile(logPath1);
-        logger.setFileRotation(1024 * 1024, 0);
+        logger.setFile(logPath1, 1 * lfs::MiB, 0);
         logger.error("First error message");
 
-        logger.setFile(logPath2);
+        logger.setFile(logPath2, 1 * lfs::MiB, 0);
         logger.error("Second error message");
     }
 
@@ -232,41 +259,36 @@ TEST_F(CTestLogger, CreatesMulitpleLogFiles)
     std::getline(logFile2, logSample);
     EXPECT_TRUE(std::regex_match(logSample, expectedLogFile2));
 
-    // Close ifstream objects and remove files
+    // Close ifstream objects
     logFile1.close();
-    std::filesystem::remove(logPath1);
     logFile2.close();
-    std::filesystem::remove(logPath2);
 }
 
-TEST_F(CTestLogger, ThrowsExceptOnCreateFileError)
+TEST_F(CTestLoggerFile, ThrowsExceptOnCreateFileError)
 {
     cpp_logger::Logger logger;
-    std::filesystem::path path = LOGGER_TEST_PATH;
+    std::filesystem::path path = mLogFilesDir;
     path /= "non_existant_dir";  // Creating invalid path to trigger setFile() error
     path /= "test.log";
 
-    EXPECT_THROW(logger.setFile(path), std::runtime_error);
+    EXPECT_THROW(logger.setFile(path, 1 * lfs::KiB, 0), std::runtime_error);
 }
 
-TEST_F(CTestLogger, FileRotatesOnSizeLimit)
+TEST_F(CTestLoggerFile, FileRotatesOnSizeLimit)
 {
-    std::filesystem::path path = LOGGER_TEST_PATH;
-    path /= "test.log";
-
+    // Create a context scoped instance of Logger
     {
         cpp_logger::Logger logger;
         constexpr std::uintmax_t maxFileSize = 100;
         constexpr std::size_t maxBackupFiles = 3;
-        logger.setFile(path);
-        logger.setFileRotation(maxFileSize, maxBackupFiles);
+        logger.setFile(mLogFilePath, maxFileSize, maxBackupFiles);
 
         logger.info("First test message");
         logger.info("Second test message");
     }
 
     // Assert backup file exists
-    std::filesystem::path buPath = path.string() + ".1";
+    std::filesystem::path buPath = mLogFilePath.string() + ".1";
     ASSERT_TRUE(std::filesystem::exists(buPath));
 
     // Verify file content
@@ -276,28 +298,23 @@ TEST_F(CTestLogger, FileRotatesOnSizeLimit)
     EXPECT_TRUE(logSample.find("First test message") != std::string::npos);
 
     // Verify content in active file
-    std::ifstream currentFile(path);
+    std::ifstream currentFile(mLogFilePath);
     std::getline(currentFile, logSample);
     EXPECT_TRUE(logSample.find("Second test message") != std::string::npos);
 
-    // File cleanup
+    // Closing stream objects
     buFile.close();
     currentFile.close();
-    std::filesystem::remove(buPath);
-    std::filesystem::remove(path);
 }
 
-TEST_F(CTestLogger, FileRotatesAndRemovesOldest)
+TEST_F(CTestLoggerFile, FileRotatesAndRemovesOldest)
 {
-    std::filesystem::path path = LOGGER_TEST_PATH;
-    path /= "test.log";
-
+    // Create a context scoped instance of Logger
     {
         cpp_logger::Logger logger;
         constexpr std::uintmax_t maxFileSize = 100;
         constexpr std::size_t maxBackupFiles = 3;
-        logger.setFile(path);
-        logger.setFileRotation(maxFileSize, maxBackupFiles);
+        logger.setFile(mLogFilePath, maxFileSize, maxBackupFiles);
 
         logger.info("First test message");
         logger.info("Second test message");
@@ -307,30 +324,30 @@ TEST_F(CTestLogger, FileRotatesAndRemovesOldest)
     }
 
     // Verify max backup files limit
-    ASSERT_FALSE(std::filesystem::exists(path.string() + ".4"));
+    ASSERT_FALSE(std::filesystem::exists(mLogFilePath.string() + ".4"));
 
     // Verify backup files content
-    std::filesystem::path buPath3 = path.string() + ".3";
+    std::filesystem::path buPath3 = mLogFilePath.string() + ".3";
     ASSERT_TRUE(std::filesystem::exists(buPath3));
     std::ifstream buFile3(buPath3);
     std::string logSample;
     std::getline(buFile3, logSample);
     EXPECT_TRUE(logSample.find("Second test message") != std::string::npos);
 
-    std::filesystem::path buPath2 = path.string() + ".2";
+    std::filesystem::path buPath2 = mLogFilePath.string() + ".2";
     ASSERT_TRUE(std::filesystem::exists(buPath2));
     std::ifstream buFile2(buPath2);
     std::getline(buFile2, logSample);
     EXPECT_TRUE(logSample.find("Third test message") != std::string::npos);
 
-    std::filesystem::path buPath1 = path.string() + ".1";
+    std::filesystem::path buPath1 = mLogFilePath.string() + ".1";
     ASSERT_TRUE(std::filesystem::exists(buPath1));
     std::ifstream buFile1(buPath1);
     std::getline(buFile1, logSample);
     EXPECT_TRUE(logSample.find("Fourth test message") != std::string::npos);
 
     // Verify active file content
-    std::ifstream currentFile(path);
+    std::ifstream currentFile(mLogFilePath);
     std::getline(currentFile, logSample);
     EXPECT_TRUE(logSample.find("Fifth test message") != std::string::npos);
 
@@ -339,24 +356,17 @@ TEST_F(CTestLogger, FileRotatesAndRemovesOldest)
     buFile2.close();
     buFile3.close();
     currentFile.close();
-    std::filesystem::remove(buPath1);
-    std::filesystem::remove(buPath2);
-    std::filesystem::remove(buPath3);
-    std::filesystem::remove(path);
 }
 
-TEST_F(CTestLogger, LogFromMultipleThreads)
+TEST_F(CTestLoggerFile, LogFromMultipleThreads)
 {
     constexpr int threadCount = 4;
     constexpr int messagesPerThread = 100;
-    std::filesystem::path path = LOGGER_TEST_PATH;
-    path /= "test.log";
 
     // Invoke Logger from multiple threads
     {
         cpp_logger::Logger logger;
-        logger.setFile(path);
-        logger.setFileRotation(1024*1024, 0);
+        logger.setFile(mLogFilePath, 1 * lfs::MiB, 0);
 
         std::vector<std::thread> threads;
 
@@ -381,7 +391,7 @@ TEST_F(CTestLogger, LogFromMultipleThreads)
     }
 
     // Verify number of lines
-    std::ifstream output(path);
+    std::ifstream output(mLogFilePath);
     std::string line;
     uint16_t lineCount = 0U;
 
@@ -391,23 +401,19 @@ TEST_F(CTestLogger, LogFromMultipleThreads)
     }
     EXPECT_TRUE(lineCount == (threadCount * messagesPerThread));
 
-    // File cleanup
+    // Close stream objects
     output.close();
-    std::filesystem::remove(path);
 }
 
-TEST_F(CTestLogger, RotateFileFromMultipleThreads)
+TEST_F(CTestLoggerFile, RotateFileFromMultipleThreads)
 {
     constexpr int threadCount = 4;
     constexpr int messagesPerThread = 100;
-    std::filesystem::path path = LOGGER_TEST_PATH;
-    path /= "test.log";
 
     // Invoke Logger from multiple threads
     {
         cpp_logger::Logger logger;
-        logger.setFile(path);
-        logger.setFileRotation(1024*8, 2);
+        logger.setFile(mLogFilePath, 8 * lfs::KiB, 2);
 
         std::vector<std::thread> threads;
 
@@ -433,9 +439,9 @@ TEST_F(CTestLogger, RotateFileFromMultipleThreads)
 
     // Verify number of lines accross all files
     std::vector<std::ifstream> files{};
-    files.emplace_back(path);
-    files.emplace_back(std::ifstream(path.string()+".1"));
-    files.emplace_back(std::ifstream(path.string()+".2"));
+    files.emplace_back(mLogFilePath);
+    files.emplace_back(std::ifstream(mLogFilePath.string()+".1"));
+    files.emplace_back(std::ifstream(mLogFilePath.string()+".2"));
     std::string line;
     uint16_t lineCount = 0U;
 
@@ -448,19 +454,16 @@ TEST_F(CTestLogger, RotateFileFromMultipleThreads)
     }
     EXPECT_TRUE(lineCount == (threadCount * messagesPerThread));
 
-    // File cleanup
+    // Close all stream objects
     for (auto& file : files)
     {
         file.close();
     }
-    std::filesystem::remove(path);
-    std::filesystem::remove(path.string()+".1");
-    std::filesystem::remove(path.string()+".2");
 }
 
 // Paremeterized test class
-class LoggerFilteringTest : public CTestLogger,
-                            public testing::WithParamInterface<LogFilteringCase>
+class LoggerFilteringTest : public CTestLoggerConsole,
+                                public testing::WithParamInterface<LogFilteringCase>
 {
 };
 
@@ -511,8 +514,7 @@ TEST_P(LoggerFilteringTest, FilterFileLogLevel)
     {
         cpp_logger::Logger logger;
         logger.setLevel(testCase.minimumLevel);
-        logger.setFile(path);
-        logger.setFileRotation(1024 * 1024, 0);
+        logger.setFile(path, 1 * lfs::MiB, 0);
 
         switch (testCase.messageLevel)
         {

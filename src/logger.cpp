@@ -141,7 +141,7 @@ void Logger::setLevel(const LogLevel level)
     mMinLevel = level;
 }
 
-void Logger::setFile(const std::filesystem::path &path)
+void Logger::setFile(const std::filesystem::path &path, const uintmax_t maxFileSize, const size_t maxBackupFiles)
 {
     std::lock_guard<std::mutex> lock(mMutex);
     std::ofstream newFile(path, std::ios::app);  // Open in append mode
@@ -152,8 +152,12 @@ void Logger::setFile(const std::filesystem::path &path)
     }
 
     mLogFile = std::move(newFile);  // Move temp ofstream to mLogFile
-    mLogFilePath = path;
+
+    // Update data members
+    mLogFilePath     = path;
     mCurrentFileSize = std::filesystem::file_size(path);
+    mMaxFileSize     = maxFileSize;
+    mMaxBackupFiles  = maxBackupFiles;
 }
 
 void Logger::setColorEnabled(const bool enable)
@@ -166,13 +170,6 @@ void Logger::setFileLocationEnabled(const bool enable)
 {
     std::lock_guard<std::mutex> lock(mMutex);
     mFileLocationEnabled = enable;
-}
-
-void Logger::setFileRotation(const uintmax_t maxFileSize, const size_t maxBackupFiles)
-{
-    std::lock_guard<std::mutex> lock(mMutex);
-    mMaxFileSize    = maxFileSize;
-    mMaxBackupFiles = maxBackupFiles;
 }
 
 void Logger::rotateFile()

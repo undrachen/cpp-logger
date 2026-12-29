@@ -33,10 +33,9 @@ public:
     void warning(std::string_view message, const std::source_location& location = std::source_location::current());
     void error(std::string_view message, const std::source_location& location = std::source_location::current());
     std::string_view formatLogLevel(const LogLevel level, const LogTarget target);
-    void setFile(const std::filesystem::path &path);
+    void setFile(const std::filesystem::path &path, const uintmax_t maxFileSize, const size_t maxBackupFiles);
     void setColorEnabled(const bool enable);
     void setFileLocationEnabled(const bool enable);
-    void setFileRotation(const uintmax_t maxFileSize, const size_t maxBackupFiles);
 
 private:
     void log(const LogLevel level, const std::string_view message, const std::source_location& location);
