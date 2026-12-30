@@ -1,3 +1,8 @@
+/// \file
+/// \brief Logger usage example.
+///
+/// Examples of the implementation of some common use cases of the Logger.
+
 #include "cpp_logger/logger.hpp"
 #include "cpp_logger/logger_literals.hpp"
 
@@ -8,7 +13,7 @@ int main()
     cpp_logger::Logger logger;
 
     // Logger configuration
-    logger.setLevel(cpp_logger::LogLevel::Debug);
+    logger.setLogLevel(cpp_logger::LogLevel::Debug);
 
     // Test log levels
     logger.debug("Hello from cpp-logger!");
