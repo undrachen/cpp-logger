@@ -4,12 +4,22 @@
 
 namespace cpp_logger
 {
-namespace file_size
+namespace literals
 {
 
-inline constexpr std::uintmax_t KiB = 1024;
-inline constexpr std::uintmax_t MiB = 1024 * KiB;
-inline constexpr std::uintmax_t GiB = 1024 * MiB;
+constexpr std::uintmax_t operator""_KiB(unsigned long long value)
+{
+    return value * 1024;
+}
 
+constexpr std::uintmax_t operator""_MiB(unsigned long long value)
+{
+    return value * 1024 * 1024;
+}
+
+constexpr std::uintmax_t operator""_GiB(unsigned long long value)
+{
+    return value * 1024 * 1024 * 1024;
+}
 }
 }

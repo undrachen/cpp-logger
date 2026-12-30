@@ -14,7 +14,7 @@
 #include "cpp_logger/logger.hpp"
 #include "cpp_logger/logger_literals.hpp"
 
-namespace lfs = cpp_logger::file_size;
+using namespace cpp_logger::literals;
 
 struct LogFilteringCase
 {
@@ -216,7 +216,7 @@ TEST_F(CTestLoggerFile, CreatesAndFillsLogFile)
     // Create a context scoped instance of Logger
     {
         cpp_logger::Logger logger;
-        logger.setFile(mLogFilePath, 1 * lfs::MiB, 0);
+        logger.setFile(mLogFilePath, 1_MiB, 0);
 
         logger.error("Some error message!");
     }
@@ -239,10 +239,10 @@ TEST_F(CTestLoggerFile, CreatesMulitpleLogFiles)
     {
         cpp_logger::Logger logger;
 
-        logger.setFile(logPath1, 1 * lfs::MiB, 0);
+        logger.setFile(logPath1, 1_MiB, 0);
         logger.error("First error message");
 
-        logger.setFile(logPath2, 1 * lfs::MiB, 0);
+        logger.setFile(logPath2, 1_MiB, 0);
         logger.error("Second error message");
     }
 
@@ -271,7 +271,7 @@ TEST_F(CTestLoggerFile, ThrowsExceptOnCreateFileError)
     path /= "non_existant_dir";  // Creating invalid path to trigger setFile() error
     path /= "test.log";
 
-    EXPECT_THROW(logger.setFile(path, 1 * lfs::KiB, 0), std::runtime_error);
+    EXPECT_THROW(logger.setFile(path, 1_KiB, 0), std::runtime_error);
 }
 
 TEST_F(CTestLoggerFile, FileRotatesOnSizeLimit)
@@ -366,7 +366,7 @@ TEST_F(CTestLoggerFile, LogFromMultipleThreads)
     // Invoke Logger from multiple threads
     {
         cpp_logger::Logger logger;
-        logger.setFile(mLogFilePath, 1 * lfs::MiB, 0);
+        logger.setFile(mLogFilePath, 1_MiB, 0);
 
         std::vector<std::thread> threads;
 
@@ -413,7 +413,7 @@ TEST_F(CTestLoggerFile, RotateFileFromMultipleThreads)
     // Invoke Logger from multiple threads
     {
         cpp_logger::Logger logger;
-        logger.setFile(mLogFilePath, 8 * lfs::KiB, 2);
+        logger.setFile(mLogFilePath, 8_KiB, 2);
 
         std::vector<std::thread> threads;
 
@@ -514,7 +514,7 @@ TEST_P(LoggerFilteringTest, FilterFileLogLevel)
     {
         cpp_logger::Logger logger;
         logger.setLevel(testCase.minimumLevel);
-        logger.setFile(path, 1 * lfs::MiB, 0);
+        logger.setFile(path, 1_MiB, 0);
 
         switch (testCase.messageLevel)
         {

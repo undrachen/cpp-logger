@@ -1,7 +1,7 @@
 #include "cpp_logger/logger.hpp"
 #include "cpp_logger/logger_literals.hpp"
 
-namespace lfs = cpp_logger::file_size;
+using namespace cpp_logger::literals;
 
 int main()
 {
@@ -35,7 +35,7 @@ int main()
     // Configure a log file
     std::filesystem::path path = LOGGER_EXAMPLE_PATH;
     path /= "example.log";
-    logger.setFile(path, 1 * lfs::KiB, 3);
+    logger.setFile(path, 1_MiB, 3);
 
     logger.debug("You should be reading this from a file!");
     logger.info("You should be reading this from a file!");
