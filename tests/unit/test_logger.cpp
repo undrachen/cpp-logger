@@ -1,3 +1,8 @@
+/// \file
+/// \brief Contains unit tests for the Logger class.
+///
+/// Tests logging severity levels, message formatting, and file output behavior.
+
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -90,7 +95,7 @@ private:
 TEST_F(CTestLoggerConsole, FormatsDebugMessageCorrectly)
 {
     cpp_logger::Logger logger;
-    logger.setLevel(cpp_logger::LogLevel::Debug);
+    logger.setLogLevel(cpp_logger::LogLevel::Debug);
 
     logger.debug("Temperature is normal");
 
@@ -103,7 +108,7 @@ TEST_F(CTestLoggerConsole, FormatsDebugMessageCorrectly)
 TEST_F(CTestLoggerConsole, FormatsInfoMessageCorrectly)
 {
     cpp_logger::Logger logger;
-    logger.setLevel(cpp_logger::LogLevel::Debug);
+    logger.setLogLevel(cpp_logger::LogLevel::Debug);
 
     logger.info("Temperature is increasing");
 
@@ -116,7 +121,7 @@ TEST_F(CTestLoggerConsole, FormatsInfoMessageCorrectly)
 TEST_F(CTestLoggerConsole, FormatsWarningMessageCorrectly)
 {
     cpp_logger::Logger logger;
-    logger.setLevel(cpp_logger::LogLevel::Debug);
+    logger.setLogLevel(cpp_logger::LogLevel::Debug);
 
     logger.warning("Temperature is high");
 
@@ -129,7 +134,7 @@ TEST_F(CTestLoggerConsole, FormatsWarningMessageCorrectly)
 TEST_F(CTestLoggerConsole, FormatsErrorMessageCorrectly)
 {
     cpp_logger::Logger logger;
-    logger.setLevel(cpp_logger::LogLevel::Debug);
+    logger.setLogLevel(cpp_logger::LogLevel::Debug);
 
     logger.error("Temperature is very high");
 
@@ -142,7 +147,7 @@ TEST_F(CTestLoggerConsole, FormatsErrorMessageCorrectly)
 TEST_F(CTestLoggerConsole, FormatsColoredMessageCorrectly)
 {
     cpp_logger::Logger logger;
-    logger.setLevel(cpp_logger::LogLevel::Debug);
+    logger.setLogLevel(cpp_logger::LogLevel::Debug);
     logger.setColorEnabled(true);
 
     const std::regex redCode(R"(\x1B\[31m)");
@@ -173,7 +178,7 @@ TEST_F(CTestLoggerConsole, FormatsColoredMessageCorrectly)
 TEST_F(CTestLoggerConsole, LogFileLocation)
 {
     cpp_logger::Logger logger;
-    logger.setLevel(cpp_logger::LogLevel::Debug);
+    logger.setLogLevel(cpp_logger::LogLevel::Debug);
     logger.setFileLocationEnabled(true);
 
     const std::string fileName{std::string(std::source_location::current().file_name())};
@@ -474,7 +479,7 @@ TEST_P(LoggerFilteringTest, FilterConsoleLogLevel)
     const LogFilteringCase& testCase = GetParam();
 
     cpp_logger::Logger logger;
-    logger.setLevel(testCase.minimumLevel);
+    logger.setLogLevel(testCase.minimumLevel);
 
     switch (testCase.messageLevel)
     {
@@ -513,7 +518,7 @@ TEST_P(LoggerFilteringTest, FilterFileLogLevel)
     path /= "test.log";
     {
         cpp_logger::Logger logger;
-        logger.setLevel(testCase.minimumLevel);
+        logger.setLogLevel(testCase.minimumLevel);
         logger.setFile(path, 1_MiB, 0);
 
         switch (testCase.messageLevel)

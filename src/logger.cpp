@@ -1,3 +1,8 @@
+/// \file
+/// \brief Definition of Logger class methods.
+///
+/// Implementation of all methods declared in class Logger.
+
 #include "cpp_logger/logger.hpp"
 
 #include <chrono>
@@ -135,7 +140,7 @@ void Logger::log(const LogLevel level, const std::string_view message, const std
     }
 }
 
-void Logger::setLevel(const LogLevel level)
+void Logger::setLogLevel(const LogLevel level)
 {
     std::lock_guard<std::mutex> lock(mMutex);
     mMinLevel = level;
